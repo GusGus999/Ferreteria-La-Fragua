@@ -1,13 +1,10 @@
-# Archivos del sistema y editores
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
 *.swp
 
-# Datos de volúmenes locales si llegas a montar carpetas de datos
 data/
 mysql-data/
 
-# Variables de entorno locales (si creas un .env con contraseñas reales)
 .env
