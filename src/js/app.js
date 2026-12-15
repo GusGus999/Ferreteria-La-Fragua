@@ -11,28 +11,29 @@ function cargarTabla() {
 		contTabla.innerHTML = e.target.responseText;
 	});
 
-	sol.open("POST", "Practica7.php");
+	sol.open("POST", "./api/modelo.php");
 	sol.send(datos);
 }
 
+function agregar(id) {
+	console.log(id);
+}
 
-function buscar() {
-	var car = document.getElementById("buscar").value;
-	var sol = new XMLHttpRequest();
+
+function buscar(texto) {
+	var contTabla = document.getElementById("contTabla");
+
+	var sol =  new XMLHttpRequest();
 	var datos = new FormData();
 
-	datos.append("name", car);
-	//datos.append("limit", 10);
+	datos.append("opcion", "productos");
+	datos.append("accion", "buscar");
+	datos.append("q", texto);
 
 	sol.addEventListener("load", function (e) {
-		json = JSON.parse(e.target.responseText);
-		//console.log(json);
-
-		json.forEach((dato) => {
-			console.log(dato.code + " " + dato.name);
-		});
+		contTabla.innerHTML = e.target.responseText;
 	});
 
-	sol.open("POST", "./api/");
-	sol.send(datos)
+	sol.open("POST", "./api/modelo.php");
+	sol.send(datos);
 }
