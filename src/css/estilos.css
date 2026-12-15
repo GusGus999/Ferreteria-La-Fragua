@@ -1,0 +1,19 @@
+:root {
+  --acero-oscuro: #17324d;
+  --acero: #4a6d8c;
+  --acero-claro: #eef1f4;
+  --acento: #f2a900;
+}
+body { background: var(--acero-claro); min-height: 100vh; display: flex; flex-direction: column; }
+main { flex: 1; }
+.barra { background: var(--acero-oscuro); color: #fff; }
+.navbar.barra { border-bottom: 4px solid var(--acento); }
+.navbar .nav-link { background: none; border-width: 0 0 3px; }
+.resumen { border: 0; border-left: 6px solid var(--acero); }
+.resumen.alerta { border-left-color: #dc3545; }
+.panel { background: #fff; border: 1px solid #cfd6dd; border-radius: .5rem; overflow-x: auto; }
+.table thead th { background: var(--acero); color: #fff; }
+.btn-acento { background: var(--acento); border-color: var(--acento); color: #1b1b1b; font-weight: 600; }
+.btn-acento:hover { background: #d99700; border-color: #d99700; }
+.btn-acero { background: var(--acero-oscuro); color: #fff; }
+.btn-acero:hover { background: var(--acero); color: #fff; }

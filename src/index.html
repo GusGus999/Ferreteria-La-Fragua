@@ -1,48 +1,70 @@
 <!DOCTYPE html>
-<html>
+<html lang="es">
 <head>
-	<meta charset="utf-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>La Fragua</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ferretería La Fragua</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="css/estilos.css" rel="stylesheet">
+<script src="js/app.js"></script>
 </head>
 <body>
-	<header>
-		
-	</header>
-	<nav>
-		<input type="text" id="buscar" placeholder="Buscar SKU o Nombre del Producto" onkeyup="javascript:buscar()">
-	</nav>
-	<main>
-		<table border="1">
-			<thead>
-				<tr>
-					<th>SKU</th>
-					<th>Nombre</th>
-					<th>Categoria</th>
-					<th>Precio Unitario</th>
-					<th>Stock Actual</th>
-					<th>estado</th>
-					<th>Acciones</th>
-				</tr>
-			</thead>
-			<tbody id="contTabla">
-				<tr>
-					<td>HE-000</td>
-					<td>Rotomartillo SDS Plus</td>
-					<td>Herramienta Electrica</td>
-					<td>2050.00</td>
-					<td>13</td>
-					<td>Optimo</td>
-					<td><input type="button" value="Agregar"></td>
-				</tr>
-				
-			</tbody>
-		</table>
-		
-	</main>
-	<footer>
-		
-	</footer>
+<header>
+<nav class="navbar navbar-expand-md navbar-dark barra"><div class="container">
+<span class="navbar-brand fw-bold">La Fragua</span>
+<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-label="Abrir menú"><span class="navbar-toggler-icon"></span></button>
+<div class="collapse navbar-collapse" id="menu"><ul class="navbar-nav nav-underline" role="tablist">
+<li class="nav-item"><button class="nav-link active" type="button" data-bs-toggle="tab" data-bs-target="#venta">Punto de venta</button></li>
+<li class="nav-item"><button class="nav-link" type="button" data-bs-toggle="tab" data-bs-target="#inventario">Gestión de inventario</button></li>
+</ul></div></div></nav>
+</header>
+<main class="container py-4">
+<section class="row g-3 mb-4" aria-label="Resumen"><div class="col-12 col-md-4"><article class="card resumen "><div class="card-body"><h2 class="h6">Total de productos</h2><p class="fs-3 fw-bold mb-0" id="totalProductos">12</p></div></article></div><div class="col-12 col-md-4"><article class="card resumen alerta"><div class="card-body"><h2 class="h6">Alertas de stock bajo</h2><p class="fs-3 fw-bold mb-0" id="stockBajo">4</p></div></article></div><div class="col-12 col-md-4"><article class="card resumen "><div class="card-body"><h2 class="h6">Valor del inventario</h2><p class="fs-3 fw-bold mb-0" id="valorInventario">$118,706.00</p></div></article></div></section>
+<div class="tab-content">
+<section class="tab-pane active" id="venta"><div class="row g-4">
+<div class="col-12 col-lg-8">
+<label class="visually-hidden" for="buscar">Buscar producto</label>
+<input class="form-control form-control-lg mb-3" type="search" id="buscar" onkeyup="buscar(this.value)" placeholder="Buscar SKU o nombre del producto">
+<div class="table-responsive panel"><table class="table table-hover align-middle mb-0"><thead><tr><th>SKU</th><th>Nombre</th><th>Categoría</th><th>Precio unitario</th><th>Stock actual</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="contTabla">
+<tr><td>HE-001</td><td>Rotomartillo SDS Plus 1/2" 850W</td><td>Herramienta Eléctrica</td><td>$2,450.00</td><td>14</td><td><span class="badge text-bg-success">Óptimo</span></td><td><button type="button" class="btn btn-sm btn-acento">Agregar</button></td></tr>
+<tr><td>HE-002</td><td>Esmeriladora Angular 4-1/2" 900W</td><td>Herramienta Eléctrica</td><td>$1,380.00</td><td>3</td><td><span class="badge text-bg-danger">Crítico</span></td><td><button type="button" class="btn btn-sm btn-acento">Agregar</button></td></tr>
+<tr><td>IS-002</td><td>Disco de Corte Metal 4-1/2"</td><td>Insumos de Soldadura</td><td>$28.00</td><td>12</td><td><span class="badge text-bg-danger">Crítico</span></td><td><button type="button" class="btn btn-sm btn-acento">Agregar</button></td></tr>
+<tr><td>EP-003</td><td>Lente de Seguridad Mica Clara</td><td>EPP</td><td>$85.00</td><td>32</td><td><span class="badge text-bg-success">Óptimo</span></td><td><button type="button" class="btn btn-sm btn-acento">Agregar</button></td></tr>
+</tbody></table></div>
+</div>
+<aside class="col-12 col-lg-4"><div class="card panel"><div class="card-header barra"><h2 class="h5 mb-0">Carrito</h2></div><div class="card-body">
+<div class="table-responsive"><table class="table"><thead><tr><th>Nombre</th><th>Cantidad</th><th>Subtotal</th></tr></thead><tbody id="carrito"><tr><td colspan="3" class="text-secondary">Agrega productos desde la tabla.</td></tr></tbody></table></div>
+<label class="form-label" for="observaciones">Observaciones</label><textarea class="form-control mb-3" id="observaciones" rows="3" maxlength="255"></textarea>
+<div class="d-flex justify-content-between align-items-center"><strong>Total: <span id="total">$0.00</span></strong><button type="button" class="btn btn-acento">Confirmar</button></div>
+</div></div></aside>
+</div></section>
+<section class="tab-pane" id="inventario"><div class="row g-4">
+<div class="col-12 col-lg-8">
+<div class="d-flex flex-wrap gap-2 mb-3">
+<input class="form-control flex-grow-1 w-auto" type="search" id="buscarInventario" placeholder="Buscar SKU o nombre del producto" aria-label="Buscar en inventario">
+<button type="button" class="btn btn-acento" data-bs-toggle="modal" data-bs-target="#modalAlta">+ Agregar producto</button>
+<button type="button" class="btn btn-acero" data-bs-toggle="modal" data-bs-target="#modalMovimiento">Registrar movimiento</button>
+</div>
+<div class="table-responsive panel"><table class="table table-hover align-middle mb-0"><thead><tr><th>SKU</th><th>Nombre</th><th>Categoría</th><th>Precio unitario</th><th>Stock actual</th><th>Stock mínimo</th><th>Acciones</th></tr></thead><tbody id="contInventario">
+<tr><td>HE-001</td><td>Rotomartillo SDS Plus 1/2" 850W</td><td>Herramienta Eléctrica</td><td>$2,450.00</td><td>14</td><td>5</td><td class="text-nowrap"><button type="button" class="btn btn-sm btn-success">Modificar</button> <button type="button" class="btn btn-sm btn-danger">Eliminar</button></td></tr>
+<tr><td>HE-002</td><td>Esmeriladora Angular 4-1/2" 900W</td><td>Herramienta Eléctrica</td><td>$1,380.00</td><td>3</td><td>5</td><td class="text-nowrap"><button type="button" class="btn btn-sm btn-success">Modificar</button> <button type="button" class="btn btn-sm btn-danger">Eliminar</button></td></tr>
+<tr><td>IS-002</td><td>Disco de Corte Metal 4-1/2"</td><td>Insumos de Soldadura</td><td>$28.00</td><td>12</td><td>25</td><td class="text-nowrap"><button type="button" class="btn btn-sm btn-success">Modificar</button> <button type="button" class="btn btn-sm btn-danger">Eliminar</button></td></tr>
+<tr><td>EP-003</td><td>Lente de Seguridad Mica Clara</td><td>EPP</td><td>$85.00</td><td>32</td><td>12</td><td class="text-nowrap"><button type="button" class="btn btn-sm btn-success">Modificar</button> <button type="button" class="btn btn-sm btn-danger">Eliminar</button></td></tr>
+</tbody></table></div>
+</div>
+<aside class="col-12 col-lg-4"><div class="card panel"><div class="card-header barra"><h2 class="h5 mb-0">Modificar producto</h2></div>
+<form class="card-body" id="formModificar"><label class="form-label" for="mod-nombre">Nombre</label><input class="form-control mb-2" type="text" id="mod-nombre" name="nombre"  required><label class="form-label" for="mod-categoria">Categoría</label><select class="form-select mb-2" id="mod-categoria" name="categoria_id"><option value="1">Herramienta Eléctrica</option><option value="2">Tornillería Especializada</option><option value="3">Insumos de Soldadura</option><option value="4">Equipo de Protección Personal (EPP)</option></select><label class="form-label" for="mod-precio_unitario">Precio unitario</label><input class="form-control mb-2" type="number" id="mod-precio_unitario" name="precio_unitario" min="0" step="0.01" required><label class="form-label" for="mod-stock_actual">Stock actual</label><input class="form-control mb-2" type="number" id="mod-stock_actual" name="stock_actual" min="0" required><label class="form-label" for="mod-stock_minimo">Stock mínimo</label><input class="form-control mb-2" type="number" id="mod-stock_minimo" name="stock_minimo" min="0" required><button type="button" class="btn btn-acento w-100 mt-2">Guardar cambios</button></form></div></aside>
+</div></section>
+</div>
+</main>
+<footer class="barra text-center py-3"><small>Comercializadora y Ferretería Industrial La Fragua S.A. de C.V.</small></footer>
+<div class="modal fade" id="modalAlta" tabindex="-1" aria-labelledby="modalAlta-titulo" aria-hidden="true"><div class="modal-dialog"><div class="modal-content">
+<div class="modal-header barra"><h2 class="modal-title fs-5" id="modalAlta-titulo">Agregar nuevo producto</h2><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+<form id="formAlta"><div class="modal-body"><label class="form-label" for="alta-sku">SKU</label><input class="form-control mb-2" type="text" id="alta-sku" name="sku"  required><label class="form-label" for="alta-nombre">Nombre</label><input class="form-control mb-2" type="text" id="alta-nombre" name="nombre"  required><label class="form-label" for="alta-categoria">Categoría</label><select class="form-select mb-2" id="alta-categoria" name="categoria_id"><option value="1">Herramienta Eléctrica</option><option value="2">Tornillería Especializada</option><option value="3">Insumos de Soldadura</option><option value="4">Equipo de Protección Personal (EPP)</option></select><label class="form-label" for="alta-precio_unitario">Precio unitario</label><input class="form-control mb-2" type="number" id="alta-precio_unitario" name="precio_unitario" min="0" step="0.01" required><label class="form-label" for="alta-stock_actual">Stock actual</label><input class="form-control mb-2" type="number" id="alta-stock_actual" name="stock_actual" min="0" required><label class="form-label" for="alta-stock_minimo">Stock mínimo</label><input class="form-control mb-2" type="number" id="alta-stock_minimo" name="stock_minimo" min="0" required></div><div class="modal-footer"><button type="button" class="btn btn-acento">Agregar producto</button></div></form></div></div></div>
+<div class="modal fade" id="modalMovimiento" tabindex="-1" aria-labelledby="modalMovimiento-titulo" aria-hidden="true"><div class="modal-dialog"><div class="modal-content">
+<div class="modal-header barra"><h2 class="modal-title fs-5" id="modalMovimiento-titulo">Registrar movimiento</h2><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+<form id="formMovimiento"><div class="modal-body"><label class="form-label" for="mov-sku">SKU</label><input class="form-control mb-2" type="text" id="mov-sku" name="sku"  required><label class="form-label" for="mov-tipo">Tipo</label><select class="form-select mb-2" id="mov-tipo" name="tipo_movimiento"><option>ENTRADA</option><option>SALIDA</option></select><label class="form-label" for="mov-cantidad">Cantidad</label><input class="form-control mb-2" type="number" id="mov-cantidad" name="cantidad" min="1" required></div><div class="modal-footer"><button type="button" class="btn btn-acento">Registrar movimiento</button></div></form></div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>cargarTabla();</script>
 </body>
-<script>cargarTabla()</script>
 </html>
