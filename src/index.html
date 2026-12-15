@@ -3,9 +3,46 @@
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>Hola mundo</title>
+	<title>La Fragua</title>
 </head>
 <body>
-	<h1>Hola mundo</h1>
+	<header>
+		
+	</header>
+	<nav>
+		<input type="text" id="buscar" placeholder="Buscar SKU o Nombre del Producto" onkeyup="javascript:buscar()">
+	</nav>
+	<main>
+		<table border="1">
+			<thead>
+				<tr>
+					<th>SKU</th>
+					<th>Nombre</th>
+					<th>Categoria</th>
+					<th>Precio Unitario</th>
+					<th>Stock Actual</th>
+					<th>estado</th>
+					<th>Acciones</th>
+				</tr>
+			</thead>
+			<tbody id="contTabla">
+				<tr>
+					<td>HE-000</td>
+					<td>Rotomartillo SDS Plus</td>
+					<td>Herramienta Electrica</td>
+					<td>2050.00</td>
+					<td>13</td>
+					<td>Optimo</td>
+					<td><input type="button" value="Agregar"></td>
+				</tr>
+				
+			</tbody>
+		</table>
+		
+	</main>
+	<footer>
+		
+	</footer>
 </body>
+<script>cargarTabla()</script>
 </html>
