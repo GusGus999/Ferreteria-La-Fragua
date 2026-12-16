@@ -59,16 +59,21 @@
             </div>
         </section>
 
-        <div class="input-group mb-3">
-            <input class="form-control" type="search" id="buscarInventario" onkeyup="buscarInventario(this.value)"
-                placeholder="Buscar SKU o nombre del producto" aria-label="Buscar en inventario">
-            <button class="btn btn-acero" type="button" onclick="buscarInventario()" aria-label="Buscar">
-                <i class="bi bi-search"></i>
-            </button>
-        </div>
+        <div class="d-flex gap-4 mb-3">
+            <div class="input-group">
+                <input class="form-control" type="search" id="buscarInventario"
+                    onkeyup="buscarInventario(this.value)"
+                    placeholder="Buscar SKU o nombre del producto"
+                    aria-label="Buscar en inventario">
 
-        <div class="mb-3">
-            <button type="button" class="btn btn-acento" onclick="abrirVistaAgregar()">
+                <button class="btn btn-acero" type="button"
+                    onclick="buscarInventario()" aria-label="Buscar">
+                    <i class="bi bi-search"></i>
+                </button>
+            </div>
+
+            <button type="button" class="btn btn-acento btn-agregar"
+                onclick="abrirVistaAgregar()">
                 <i class="bi bi-plus-lg"></i> Agregar producto
             </button>
         </div>

@@ -8,26 +8,43 @@ var INV_CATEGORIAS_BASE = [
 	"Equipo de Protección Personal (EPP)"
 ];
 
-function invObtenerCuerpoTabla() {
-	return document.getElementById("contInventario") || document.getElementById("contTabla");
+
+function cargarInventario() {
+	var tbody = document.getElementById("contInventario") || document.getElementById("contTabla");
+	if (!tbody) { return; }
+
+	var datos = new FormData();
+	datos.append("opcion", "productos");
+	datos.append("accion", "cargar");
+
+	invEnviarPeticion(datos, function (resp) {
+		invRenderizarTabla(tbody, resp.data, "No hay productos registrados.");
+	});
 }
 
-function invAvisar(mensaje, tipo) {
-	if (typeof mostrarAviso === "function") {
-		mostrarAviso(mensaje, tipo || "info");
-	} else {
-		console.log("[" + (tipo || "info") + "] " + mensaje);
-	}
+function buscarInventario(texto) {
+	var tbody = document.getElementById("contInventario") || document.getElementById("contTabla");
+	if (!tbody) { return; }
+
+	var inputBuscar = document.getElementById("buscarInventario");
+	var q = (typeof texto === "string")
+		? texto.trim()
+		: (inputBuscar ? inputBuscar.value.trim() : "");
+
+	var datos = new FormData();
+	datos.append("opcion", "productos");
+	datos.append("accion", "buscar");
+	datos.append("q", q);
+
+	invEnviarPeticion(datos, function (resp) {
+		if (Array.isArray(resp.data)) {
+			invRenderizarTabla(tbody, resp.data, "No se encontraron productos.");
+		} else if (typeof resp.data === "string") {
+			tbody.innerHTML = resp.data;
+		}
+	});
 }
 
-function invEscHtml(valor) {
-	return String(valor ?? "")
-		.replace(/&/g, "&amp;")
-		.replace(/</g, "&lt;")
-		.replace(/>/g, "&gt;")
-		.replace(/"/g, "&quot;")
-		.replace(/'/g, "&#39;");
-}
 
 function invEnviarPeticion(datos, alTerminar) {
 	var sol = new XMLHttpRequest();
@@ -65,42 +82,6 @@ function invEnviarPeticion(datos, alTerminar) {
 
 	sol.open("POST", "./api/modelo.php");
 	sol.send(datos);
-}
-
-function cargarInventario() {
-	var tbody = invObtenerCuerpoTabla();
-	if (!tbody) { return; }
-
-	var datos = new FormData();
-	datos.append("opcion", "productos");
-	datos.append("accion", "cargar");
-
-	invEnviarPeticion(datos, function (resp) {
-		invRenderizarTabla(tbody, resp.data, "No hay productos registrados.");
-	});
-}
-
-function buscarInventario(texto) {
-	var tbody = invObtenerCuerpoTabla();
-	if (!tbody) { return; }
-
-	var inputBuscar = document.getElementById("buscarInventario");
-	var q = (typeof texto === "string")
-		? texto.trim()
-		: (inputBuscar ? inputBuscar.value.trim() : "");
-
-	var datos = new FormData();
-	datos.append("opcion", "productos");
-	datos.append("accion", "buscar");
-	datos.append("q", q);
-
-	invEnviarPeticion(datos, function (resp) {
-		if (Array.isArray(resp.data)) {
-			invRenderizarTabla(tbody, resp.data, "No se encontraron productos.");
-		} else if (typeof resp.data === "string") {
-			tbody.innerHTML = resp.data;
-		}
-	});
 }
 
 function invActualizarResumen(items) {
@@ -172,10 +153,10 @@ function invRenderizarTabla(tbody, items, mensajeVacio) {
 				"<td class='d-none d-md-table-cell'>" + invEscHtml(categoria) + "</td>" +
 				"<td>" + invEscHtml(precioUnitario.toFixed(2)) + "</td>" +
 				"<td>" + stockActual + "</td>" +
-				"<td><span class='badge " + badgeClase + "'>" + estadoStock + "</span> <small class='text-muted'>(Mín: " + stockMinimo + ")</small></td>" +
+				"<td><span class='badge " + badgeClase + "'>" + estadoStock + "</span> <small class='text-muted'>(" + stockMinimo + ")</small></td>" +
 				"<td class='text-nowrap'>" +
-					"<input type='button' class='btn btn-sm btn-outline-primary me-1' value='Modificar' onclick='abrirVistaModificar(" + id + ")'>" +
-					"<input type='button' class='btn btn-sm btn-outline-danger' value='Eliminar' onclick='eliminarProducto(" + id + ")'>" +
+				    "<input type='button' class='btn btn-sm btn-primary me-1' value='Modificar' onclick='abrirVistaModificar(" + id + ")'>" +
+				    "<input type='button' class='btn btn-sm btn-danger' value='Eliminar' onclick='eliminarProducto(" + id + ")'>" +
 				"</td>" +
 			"</tr>"
 		);
@@ -354,4 +335,22 @@ function mostrarAviso(mensaje, tipo) {
 	// Respaldo si no existe el Toast de Bootstrap en la página
 	console.log("[" + claseTipo + "] " + texto);
 	alert(texto);
+}
+
+
+function invAvisar(mensaje, tipo) {
+	if (typeof mostrarAviso === "function") {
+		mostrarAviso(mensaje, tipo || "info");
+	} else {
+		console.log("[" + (tipo || "info") + "] " + mensaje);
+	}
+}
+
+function invEscHtml(valor) {
+	return String(valor ?? "")
+		.replace(/&/g, "&amp;")
+		.replace(/</g, "&lt;")
+		.replace(/>/g, "&gt;")
+		.replace(/"/g, "&quot;")
+		.replace(/'/g, "&#39;");
 }

@@ -57,36 +57,44 @@ function buscar(texto) {
 }
 
 function procesarRespuestaJson(sol, contTabla, mensajeVacio) {
-    if (sol.readyState !== 4) { return; }
+	if (sol.readyState !== 4) { return; }
 
-    var textoResp = sol.responseText || "";
-    var resp = null;
+	var textoResp = sol.responseText || "";
+	var resp = null;
 
-    try {
-        resp = JSON.parse(textoResp);
-    } catch (err) {
-        console.error("Respuesta recibida del servidor:", textoResp);
-        mostrarAviso("La respuesta del servidor no tiene formato JSON válido.","danger");
+	try {
+		resp = JSON.parse(textoResp);
+	} catch (err) {
+		console.error("Respuesta recibida del servidor:", textoResp);
+		mostrarAviso("La respuesta del servidor no tiene formato JSON válido.", "danger");
+		return;
+	}
 
-        return;
-    }
+	if (sol.status === 200 && resp && resp.status === "success") {
+		if (typeof resp.data === "string") {
+			contTabla.innerHTML = resp.data.trim() !== ""
+				? resp.data
+				: "<tr><td colspan='7' class='text-secondary'>" + escaparHtml(mensajeVacio) + "</td></tr>";
+			return;
+		}
 
-    if (sol.status === 200 && resp && resp.status === "success") {
-        renderizarFilasProductos(contTabla, resp.data, mensajeVacio);
-        return;
-    }
+		renderizarFilasProductos(contTabla, resp.data, mensajeVacio);
+		return;
+	}
 
-    var mensajeError = resp.message || "No se pudo consultar el servidor (HTTP " + sol.status + ")";
-    mostrarAviso(mensajeError, "danger");
+	var mensajeError = (resp && resp.message) ? resp.message : ("No se pudo consultar el servidor (HTTP " + sol.status + ")");
+	mostrarAviso(mensajeError, "danger");
 }
-
 
 function renderizarFilasProductos(contTabla, items, mensajeVacio) {
 	productosCache = {};
-	actualizarResumenPOS(items);
+
+	if (typeof actualizarResumenPOS === "function") {
+		actualizarResumenPOS(items);
+	}
 
 	if (!Array.isArray(items) || items.length === 0) {
-		contTabla.innerHTML = "<tr><td colspan='7'>" + escaparHtml(mensajeVacio) + "</td></tr>";
+		contTabla.innerHTML = "<tr><td colspan='7' class='text-secondary'>" + escaparHtml(mensajeVacio) + "</td></tr>";
 		return;
 	}
 
@@ -96,7 +104,9 @@ function renderizarFilasProductos(contTabla, items, mensajeVacio) {
 		var precioUnitario = Number(p.precio_unitario) || 0;
 		var stockActual = Number(p.stock_actual) || 0;
 		var stockMinimo = Number(p.stock_minimo) || 0;
-		var estadoStock = stockActual > stockMinimo ? "Optimo" : "Critico";
+		var esOptimo = stockActual > stockMinimo;
+		var estadoStock = esOptimo ? "Optimo" : "Critico";
+		var badgeClase = esOptimo ? "bg-success" : "bg-danger";
 		var categoria = p.categoria_nombre ?? p.categoria ?? "";
 
 		if (id > 0) {
@@ -111,15 +121,21 @@ function renderizarFilasProductos(contTabla, items, mensajeVacio) {
 			};
 		}
 
+		var deshabilitado = stockActual <= 0 ? " disabled" : "";
+
 		return (
 			"<tr>" +
 				"<td>" + escaparHtml(p.sku) + "</td>" +
 				"<td>" + escaparHtml(nombre) + "</td>" +
-				"<td>" + escaparHtml(categoria) + "</td>" +
-				"<td>" + escaparHtml(precioUnitario.toFixed(2)) + "</td>" +
+				"<td class='d-none d-md-table-cell'>" + escaparHtml(categoria) + "</td>" +
+				"<td>$" + escaparHtml(precioUnitario.toFixed(2)) + "</td>" +
 				"<td>" + stockActual + "</td>" +
-				"<td>" + estadoStock + "</td>" +
-				"<td><input type='button' value='Agregar' onclick='agregar(" + id + ")'></td>" +
+				"<td><span class='badge " + badgeClase + "'>" + estadoStock + "</span></td>" +
+				"<td>" +
+					"<button type='button' class='btn btn-sm btn-acento' onclick='agregar(" + id + ")'" + deshabilitado + ">" +
+						" Agregar" +
+					"</button>" +
+				"</td>" +
 			"</tr>"
 		);
 	});
