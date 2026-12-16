@@ -37,3 +37,20 @@ function buscar(texto) {
 	sol.open("POST", "./api/modelo.php");
 	sol.send(datos);
 }
+
+function mostrarAgregar() {
+	var cont =  document.getElementById("contenedor");
+
+	var sol = new XMLHttpRequest();
+	var datos =  new FormData();
+
+	datos.append("opcion", "productos");
+	datos.append("accion", "mostrarAgregar");
+
+	sol.addEventListener("load", function (e) {
+		cont.innerHTML = e.target.responseText;
+	});
+
+	sol.open("POST", "./api/modelo.php");
+	sol.send(datos);
+}
