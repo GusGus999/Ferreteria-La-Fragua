@@ -302,12 +302,5 @@ function confirmarCarrito() {
 	sol.send(datos);
 }
 
-// Conectar el botón "Confirmar" si existe en el DOM
-document.addEventListener("DOMContentLoaded", function () {
-	var btnConfirmar = document.querySelector("aside button.btn-acento");
-	if (btnConfirmar) {
-		btnConfirmar.addEventListener("click", confirmarCarrito);
-	}
-});
 
 
