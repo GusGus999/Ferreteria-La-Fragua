@@ -1,108 +1,374 @@
-
-var productosCache = {}, carritoItems = [];
+var productosCache = {};
+var carritoItems = [];
 
 function cargarTabla() {
-	var c = document.getElementById("contTabla");
-	if (!c) return;
-	var x = new XMLHttpRequest(), d = new FormData();
-	d.append("opcion", "productos"); d.append("accion", "cargar");
-	x.onreadystatechange = function () {
-		if (x.readyState !== 4) return;
-		var r = null; try { r = JSON.parse(x.responseText); } catch (e) {}
-		if (x.status === 200 && r && r.status === "success") {
-			renderizarFilas(c, r.data);
-			pintarResumen(r.data);
-		} else mostrarAviso((r && r.message) || "Error al cargar.", "danger");
-	};
-	x.open("POST", "api/modelo.php"); x.send(d);
+	var contTabla = document.getElementById("contTabla");
+	if (!contTabla) { return; }
+
+	var sol = new XMLHttpRequest();
+	var datos = new FormData();
+
+	datos.append("opcion", "productos");
+	datos.append("accion", "cargar");
+
+	sol.addEventListener("load", function () {
+		procesarRespuestaJson(sol, contTabla, "No hay productos registrados.");
+	});
+
+	sol.addEventListener("error", function () {
+		var msgRed = "Error de red al intentar cargar la tabla de productos.";
+		if (typeof mostrarAviso === "function") {
+			mostrarAviso(msgRed, "danger");
+		} else {
+			console.error(msgRed);
+		}
+	});
+
+	sol.open("POST", "./api/modelo.php");
+	sol.send(datos);
 }
 
-function buscar() {
-	var c = document.getElementById("contTabla");
-	var inp = document.getElementById("buscar");
-	if (!c || !inp) return;
-	var x = new XMLHttpRequest(), d = new FormData();
-	d.append("opcion", "productos"); d.append("accion", "buscar"); d.append("q", inp.value.trim());
-	x.onreadystatechange = function () {
-		if (x.readyState !== 4) return;
-		var r = null; try { r = JSON.parse(x.responseText); } catch (e) {}
-		if (x.status === 200 && r && r.status === "success") c.innerHTML = r.data;
-		else mostrarAviso((r && r.message) || "Error al buscar.", "danger");
-	};
-	x.open("POST", "api/modelo.php"); x.send(d);
+function buscar(texto) {
+	var contTabla = document.getElementById("contTabla");
+	if (!contTabla) { return; }
+
+	var sol = new XMLHttpRequest();
+	var datos = new FormData();
+
+	datos.append("opcion", "productos");
+	datos.append("accion", "buscar");
+	datos.append("q", (texto || "").trim());
+
+	sol.addEventListener("load", function () {
+		procesarRespuestaJson(sol, contTabla, "No se encontraron productos.");
+	});
+
+	sol.addEventListener("error", function () {
+		var msgRed = "Error de red al intentar conectar con el servidor.";
+		if (typeof mostrarAviso === "function") {
+			mostrarAviso(msgRed, "danger");
+		} else {
+			console.error(msgRed);
+		}
+	});
+
+	sol.open("POST", "./api/modelo.php");
+	sol.send(datos);
 }
 
-function renderizarFilas(cont, items) {
+function procesarRespuestaJson(sol, contTabla, mensajeVacio) {
+    if (sol.readyState !== 4) { return; }
+
+    var textoResp = sol.responseText || "";
+    var resp = null;
+
+    try {
+        resp = JSON.parse(textoResp);
+    } catch (err) {
+        console.error("Respuesta recibida del servidor:", textoResp);
+        mostrarAviso("La respuesta del servidor no tiene formato JSON válido.","danger");
+
+        return;
+    }
+
+    if (sol.status === 200 && resp && resp.status === "success") {
+        renderizarFilasProductos(contTabla, resp.data, mensajeVacio);
+        return;
+    }
+
+    var mensajeError = resp.message || "No se pudo consultar el servidor (HTTP " + sol.status + ")";
+    mostrarAviso(mensajeError, "danger");
+}
+
+
+function renderizarFilasProductos(contTabla, items, mensajeVacio) {
 	productosCache = {};
-	if (!Array.isArray(items) || !items.length) {
-		cont.innerHTML = "<tr><td colspan='7' class='text-secondary'>No hay productos registrados.</td></tr>";
+	actualizarResumenPOS(items);
+
+	if (!Array.isArray(items) || items.length === 0) {
+		contTabla.innerHTML = "<tr><td colspan='7'>" + escaparHtml(mensajeVacio) + "</td></tr>";
 		return;
 	}
-	cont.innerHTML = items.map(function (p) {
-		var id = Number(p.id) || 0, nombre = String(p.nombre ?? "");
-		var cat = p.categoria_nombre ?? p.categoria ?? "";
-		var precio = Number(p.precio_unitario) || 0;
-		var sa = Number(p.stock_actual) || 0, sm = Number(p.stock_minimo) || 0;
-		if (id > 0) productosCache[id] = { id: id, sku: String(p.sku ?? ""), nombre: nombre, categoria: String(cat), precio_unitario: precio, stock_actual: sa, stock_minimo: sm };
-		return "<tr><td>" + esc(p.sku) + "</td><td>" + esc(nombre) + "</td><td class='d-none d-md-table-cell'>" + esc(cat) + "</td><td>" + dinero(precio) + "</td><td>" + sa + "</td><td>" + badgeStock(p) + "</td><td><button type='button' class='btn btn-sm btn-acento' onclick='agregar(" + id + ")'>Agregar</button></td></tr>";
-	}).join("");
+
+	var filas = items.map(function (p) {
+		var id = Number(p.id) || 0;
+		var nombre = String(p.nombre ?? "");
+		var precioUnitario = Number(p.precio_unitario) || 0;
+		var stockActual = Number(p.stock_actual) || 0;
+		var stockMinimo = Number(p.stock_minimo) || 0;
+		var estadoStock = stockActual > stockMinimo ? "Optimo" : "Critico";
+		var categoria = p.categoria_nombre ?? p.categoria ?? "";
+
+		if (id > 0) {
+			productosCache[id] = {
+				id: id,
+				sku: String(p.sku ?? ""),
+				nombre: nombre,
+				categoria: String(categoria),
+				precio_unitario: precioUnitario,
+				stock_actual: stockActual,
+				stock_minimo: stockMinimo
+			};
+		}
+
+		return (
+			"<tr>" +
+				"<td>" + escaparHtml(p.sku) + "</td>" +
+				"<td>" + escaparHtml(nombre) + "</td>" +
+				"<td>" + escaparHtml(categoria) + "</td>" +
+				"<td>" + escaparHtml(precioUnitario.toFixed(2)) + "</td>" +
+				"<td>" + stockActual + "</td>" +
+				"<td>" + estadoStock + "</td>" +
+				"<td><input type='button' value='Agregar' onclick='agregar(" + id + ")'></td>" +
+			"</tr>"
+		);
+	});
+
+	contTabla.innerHTML = filas.join("");
+}
+
+function escaparHtml(valor) {
+	return String(valor ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
 function agregar(idProducto) {
 	var prod = productosCache[Number(idProducto)];
-	if (!prod) return;
-	var ex = carritoItems.find(function (i) { return i.id === prod.id; });
-	if (ex) {
-		if (prod.stock_actual > 0 && ex.cantidad >= prod.stock_actual) { mostrarAviso("No hay más stock para " + prod.nombre + ".", "warning"); return; }
-		ex.cantidad += 1;
+	if (!prod) { return; }
+
+	var existente = carritoItems.find(function (item) {
+		return item.id === prod.id;
+	});
+
+	if (existente) {
+		if (prod.stock_actual > 0 && existente.cantidad >= prod.stock_actual) {
+			if (typeof mostrarAviso === "function") {
+				mostrarAviso("No hay más stock disponible para " + prod.nombre + ".", "warning");
+			}
+			return;
+		}
+		existente.cantidad += 1;
 	} else {
-		if (prod.stock_actual <= 0) { mostrarAviso("El producto " + prod.nombre + " no tiene stock.", "warning"); return; }
-		carritoItems.push({ id: prod.id, nombre: prod.nombre, precio_unitario: prod.precio_unitario, cantidad: 1 });
+		if (prod.stock_actual <= 0) {
+			if (typeof mostrarAviso === "function") {
+				mostrarAviso("El producto " + prod.nombre + " no tiene stock disponible.", "warning");
+			}
+			return;
+		}
+		carritoItems.push({
+			id: prod.id,
+			nombre: prod.nombre,
+			precio_unitario: prod.precio_unitario,
+			cantidad: 1
+		});
 	}
+
 	renderizarCarrito();
 }
 
 function renderizarCarrito() {
-	var tb = document.getElementById("carrito"), sp = document.getElementById("total");
-	if (!tb) return;
-	if (!carritoItems.length) {
-		tb.innerHTML = "<tr><td colspan='3' class='text-secondary'>Agrega productos desde la tabla.</td></tr>";
-		if (sp) sp.textContent = "$0.00";
+	var tbodyCarrito = document.getElementById("carrito");
+	var spanTotal = document.getElementById("total");
+	if (!tbodyCarrito) { return; }
+
+	if (carritoItems.length === 0) {
+		tbodyCarrito.innerHTML =
+			"<tr><td colspan='3' class='text-secondary'>Agrega productos desde la tabla.</td></tr>";
+		if (spanTotal) {
+			spanTotal.textContent = "$0.00";
+		}
 		return;
 	}
-	var total = 0;
-	tb.innerHTML = carritoItems.map(function (i) {
-		var sub = i.precio_unitario * i.cantidad; total += sub;
-		return "<tr><td>" + esc(i.nombre) + "</td><td><button type='button' class='btn btn-sm btn-outline-secondary me-1' onclick='cambiarCantidadCarrito(" + i.id + ",-1)'>-</button><span>" + i.cantidad + "</span><button type='button' class='btn btn-sm btn-outline-secondary ms-1' onclick='cambiarCantidadCarrito(" + i.id + ",1)'>+</button></td><td>" + dinero(sub) + "</td></tr>";
-	}).join("");
-	if (sp) sp.textContent = dinero(total);
+
+	var totalGeneral = 0;
+
+	var filas = carritoItems.map(function (item) {
+		var subtotal = (Number(item.precio_unitario) || 0) * (Number(item.cantidad) || 0);
+		totalGeneral += subtotal;
+
+		return (
+			"<tr>" +
+				"<td>" + escaparHtml(item.nombre) + "</td>" +
+				"<td>" +
+					"<button type='button' class='btn btn-sm btn-outline-secondary me-1' onclick='cambiarCantidadCarrito(" + item.id + ", -1)'>-</button>" +
+					"<span>" + item.cantidad + "</span>" +
+					"<button type='button' class='btn btn-sm btn-outline-secondary ms-1' onclick='cambiarCantidadCarrito(" + item.id + ", 1)'>+</button>" +
+				"</td>" +
+				"<td>" + "$" + subtotal.toFixed(2) + "</td>" +
+			"</tr>"
+		);
+	});
+
+	tbodyCarrito.innerHTML = filas.join("");
+
+	if (spanTotal) {
+		spanTotal.textContent = "$" + totalGeneral.toFixed(2);
+	}
 }
 
 function cambiarCantidadCarrito(idProducto, delta) {
-	var idx = carritoItems.findIndex(function (i) { return i.id === Number(idProducto); });
-	if (idx === -1) return;
-	var item = carritoItems[idx], prod = productosCache[item.id], nueva = item.cantidad + delta;
-	if (nueva <= 0) carritoItems.splice(idx, 1);
-	else if (prod && prod.stock_actual > 0 && nueva > prod.stock_actual) { mostrarAviso("Stock máximo (" + prod.stock_actual + ") para " + item.nombre + ".", "warning"); return; }
-	else item.cantidad = nueva;
+	var indice = carritoItems.findIndex(function (item) {
+		return item.id === Number(idProducto);
+	});
+	if (indice === -1) { return; }
+
+	var item = carritoItems[indice];
+	var prod = productosCache[item.id];
+	var nuevaCantidad = item.cantidad + delta;
+
+	if (nuevaCantidad <= 0) {
+		carritoItems.splice(indice, 1);
+	} else if (prod && prod.stock_actual > 0 && nuevaCantidad > prod.stock_actual) {
+		if (typeof mostrarAviso === "function") {
+			mostrarAviso("Stock máximo alcanzado (" + prod.stock_actual + ") para " + item.nombre + ".", "warning");
+		}
+		return;
+	} else {
+		item.cantidad = nuevaCantidad;
+	}
+
 	renderizarCarrito();
 }
 
 function confirmarCarrito() {
-	if (!carritoItems.length) { mostrarAviso("El carrito está vacío.", "warning"); return; }
-	var obs = document.getElementById("observaciones");
-	var x = new XMLHttpRequest(), d = new FormData();
-	d.append("opcion", "movimientos"); d.append("accion", "confirmar");
-	d.append("observaciones", obs ? obs.value.trim() : "");
-	d.append("items", JSON.stringify(carritoItems));
-	x.onreadystatechange = function () {
-		if (x.readyState !== 4) return;
-		var r = null; try { r = JSON.parse(x.responseText); } catch (e) {}
-		if (x.status === 200 && r && r.status === "success") {
-			mostrarAviso(r.message || "Movimientos registrados.", "success");
-			carritoItems = []; if (obs) obs.value = "";
-			renderizarCarrito(); cargarTabla();
-		} else mostrarAviso((r && r.message) || "Error al confirmar.", "danger");
-	};
-	x.open("POST", "api/modelo.php"); x.send(d);
+	if (!Array.isArray(carritoItems) || carritoItems.length === 0) {
+		var msgVacio = "El carrito está vacío. Agrega al menos un producto antes de confirmar.";
+		if (typeof mostrarAviso === "function") {
+			mostrarAviso(msgVacio, "warning");
+		}
+		return;
+	}
+
+	var textareaObs = document.getElementById("observaciones");
+	var observaciones = textareaObs ? textareaObs.value.trim() : "";
+
+	var sol = new XMLHttpRequest();
+	var datos = new FormData();
+
+	datos.append("opcion", "movimientos");
+	datos.append("accion", "confirmar");
+	datos.append("observaciones", observaciones);
+	// Enviamos el arreglo de productos del carrito como JSON
+	datos.append("items", JSON.stringify(carritoItems));
+
+	sol.addEventListener("load", function () {
+		if (sol.readyState !== 4) { return; }
+
+		var textoResp = sol.responseText || "";
+		var resp = null;
+		var esJson = false;
+
+		try {
+			resp = JSON.parse(textoResp);
+			esJson = true;
+		} catch (err) {
+			esJson = false;
+		}
+
+		if (sol.status === 200 && (!esJson || (resp && resp.status === "success"))) {
+			var msgOk = (esJson && resp.message) ? resp.message : "Movimientos de stock registrados correctamente.";
+
+			if (typeof mostrarAviso === "function") {
+				mostrarAviso(msgOk, "success");
+			}
+
+			// Limpiar carrito, observaciones y refrescar tabla de productos
+			carritoItems = [];
+			if (textareaObs) { textareaObs.value = ""; }
+			renderizarCarrito();
+			if (typeof cargarTabla === "function") {
+				cargarTabla();
+			}
+			return;
+		}
+
+		var msgError = (esJson && resp && resp.message) ? resp.message : (textoResp.trim() || "No se pudo confirmar el movimiento (HTTP " + sol.status + ")");
+
+		if (typeof mostrarAviso === "function") {
+			mostrarAviso(msgError, "danger");
+		} else {
+			console.error(msgError);
+		}
+	});
+
+	sol.addEventListener("error", function () {
+		var msgRed = "Error de red al intentar confirmar los movimientos.";
+		if (typeof mostrarAviso === "function") {
+			mostrarAviso(msgRed, "danger");
+		} else {
+			console.error(msgRed);
+		}
+	});
+
+	sol.open("POST", "./api/modelo.php");
+	sol.send(datos);
+}
+
+function mostrarAviso(mensaje, tipo) {
+	var texto = String(mensaje ?? "");
+	var claseTipo = tipo || "info";
+	var toastEl = document.getElementById("aviso");
+	var textoEl = document.getElementById("avisoTexto");
+
+	if (toastEl && textoEl && typeof bootstrap !== "undefined" && bootstrap.Toast) {
+		textoEl.textContent = texto;
+
+		toastEl.classList.remove(
+			"text-bg-success",
+			"text-bg-danger",
+			"text-bg-warning",
+			"text-bg-info",
+			"bg-success",
+			"bg-danger",
+			"bg-warning",
+			"bg-info",
+			"text-white"
+		);
+
+		if (claseTipo === "success") {
+			toastEl.classList.add("text-bg-success");
+		} else if (claseTipo === "danger" || claseTipo === "error") {
+			toastEl.classList.add("text-bg-danger");
+		} else if (claseTipo === "warning") {
+			toastEl.classList.add("text-bg-warning");
+		} else {
+			toastEl.classList.add("text-bg-info");
+		}
+
+		var instanciaToast = bootstrap.Toast.getOrCreateInstance(toastEl, { delay: 3500 });
+		instanciaToast.show();
+		return;
+	}
+
+	console.log("[" + claseTipo + "] " + texto);
+	alert(texto);
+}
+
+function actualizarResumenPOS(items) {
+	var elTotal = document.getElementById("totalProductos");
+	var elBajo = document.getElementById("stockBajo");
+	var elValor = document.getElementById("valorInventario");
+
+	var lista = Array.isArray(items) ? items : [];
+	var alertas = 0;
+	var valorTotal = 0;
+
+	lista.forEach(function (p) {
+		var precio = Number(p.precio_unitario) || 0;
+		var actual = Number(p.stock_actual) || 0;
+		var minimo = Number(p.stock_minimo) || 0;
+
+		if (actual <= minimo) {
+			alertas++;
+		}
+		valorTotal += precio * actual;
+	});
+
+	if (elTotal) { elTotal.textContent = String(lista.length); }
+	if (elBajo) { elBajo.textContent = String(alertas); }
+	if (elValor) {
+		elValor.textContent = "$" + valorTotal.toLocaleString("es-MX", {
+			minimumFractionDigits: 2,
+			maximumFractionDigits: 2
+		});
+	}
 }

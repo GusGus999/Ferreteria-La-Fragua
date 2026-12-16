@@ -37,7 +37,7 @@ h1, h2, h3, .h5, .h6, .modal-title, th, .marca {
   border-bottom: 0;
   position: relative;
   padding-top: 1.4rem;
-  padding-bottom: 1.4rem;
+  padding-bottom: 1rem;
 }
 
 .navbar.barra::after {
