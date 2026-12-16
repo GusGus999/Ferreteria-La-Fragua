@@ -18,16 +18,10 @@ body {
 
 main {
   flex: 1;
+  padding-top: 2.5rem !important;
 }
 
-h1,
-h2,
-h3,
-.h5,
-.h6,
-.modal-title,
-th,
-.marca {
+h1, h2, h3, .h5, .h6, .modal-title, th, .marca {
   font-family: var(--titulos);
   letter-spacing: .04em;
   text-transform: uppercase;
@@ -38,9 +32,12 @@ th,
   color: #fff;
 }
 
+/* ---- Barra superior más ancha, logo y texto más grandes ---- */
 .navbar.barra {
   border-bottom: 0;
   position: relative;
+  padding-top: 1.4rem;
+  padding-bottom: 1.4rem;
 }
 
 .navbar.barra::after {
@@ -53,33 +50,36 @@ th,
   background: repeating-linear-gradient(-45deg, var(--acento) 0 14px, var(--acero-oscuro) 14px 28px);
 }
 
-main {
-  padding-top: 2rem !important;
+.logo {
+  height: 88px;
+  width: 88px;
+  object-fit: contain;
 }
 
 .marca {
-  font-size: 1.5rem;
+  font-size: 2.3rem;
   font-weight: 700;
   line-height: 1;
 }
 
 .marca small {
   display: block;
-  font-size: .7rem;
+  font-size: .85rem;
   font-weight: 600;
   color: var(--acento);
   letter-spacing: .18em;
+  margin-top: .25rem;
 }
 
 .navbar .nav-link {
-  background: none;
-  border-width: 0 0 3px;
   font-family: var(--titulos);
   text-transform: uppercase;
   letter-spacing: .06em;
-  font-size: 1.1rem;
+  font-size: 1.35rem;
+  padding: .75rem 1rem;
 }
 
+/* ---- Tarjetas resumen ---- */
 .resumen {
   border: 1px solid #c3ccd4;
   border-left: 8px solid var(--acero);
@@ -125,9 +125,7 @@ main {
   background: #fff6dc;
 }
 
-.form-control,
-.form-select,
-.btn {
+.form-control, .form-select, .btn {
   border-radius: 2px;
 }
 
@@ -140,7 +138,7 @@ main {
   letter-spacing: .04em;
 }
 
-.btn-acento:hover {
+.btn-acento:hover, .btn-acento:focus-visible {
   background: #d99700;
   border-color: #d99700;
   color: #14293f;
@@ -148,6 +146,7 @@ main {
 
 .btn-acero {
   background: var(--acero-oscuro);
+  border-color: var(--acero-oscuro);
   color: #fff;
   font-weight: 600;
   text-transform: uppercase;
@@ -156,6 +155,7 @@ main {
 
 .btn-acero:hover {
   background: var(--acero);
+  border-color: var(--acero);
   color: #fff;
 }
 
@@ -165,4 +165,23 @@ footer.barra {
 
 td:first-child {
   white-space: nowrap;
+}
+
+/* ---- Tablet ---- */
+@media (max-width: 991.98px) {
+  .logo { height: 72px; width: 72px; }
+  .marca { font-size: 2rem; }
+  .navbar .nav-link { font-size: 1.25rem; }
+}
+
+/* ---- Teléfono ---- */
+@media (max-width: 575.98px) {
+  .navbar.barra { padding-top: 1rem; padding-bottom: 1rem; }
+  .logo { height: 56px; width: 56px; }
+  .marca { font-size: 1.6rem; }
+  .marca small { font-size: .65rem; letter-spacing: .12em; }
+  main { padding-top: 1.75rem !important; }
+  .resumen .fs-3 { font-size: 2rem !important; }
+  .table { font-size: .9rem; }
+  .btn-sm { padding: .4rem .6rem; }
 }
