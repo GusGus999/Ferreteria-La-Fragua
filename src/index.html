@@ -65,8 +65,7 @@
                 <div class="row g-4">
                     <div class="col-12 col-lg-8">
                         <label class="visually-hidden" for="buscar">Buscar producto</label>
-                        <input class="form-control form-control-lg mb-3" type="search" id="buscar"
-                            onkeyup="buscar(this.value)" placeholder="Buscar SKU o nombre del producto">
+                        <input class="form-control form-control-lg mb-3" type="search" id="buscar" onkeyup="buscar(this.value)" placeholder="Buscar SKU o nombre del producto">
                         <div class="table-responsive panel">
                             <table class="table table-hover align-middle mb-0">
                                 <thead>
@@ -147,8 +146,7 @@
                                 <label class="form-label" for="observaciones">Observaciones</label><textarea
                                     class="form-control mb-3" id="observaciones" rows="3" maxlength="255"></textarea>
                                 <div class="d-flex justify-content-between align-items-center"><strong>Total: <span
-                                            id="total">$0.00</span></strong><button type="button"
-                                        class="btn btn-acento">Confirmar</button></div>
+                                            id="total">$0.00</span></strong><button type="button" class="btn btn-acento" onclick="confirmarCarrito()">Confirmar</button></div>
                             </div>
                         </div>
                     </aside>
@@ -162,8 +160,6 @@
                                 placeholder="Buscar SKU o nombre del producto" aria-label="Buscar en inventario">
                             <button type="button" class="btn btn-acento" data-bs-toggle="modal"
                                 data-bs-target="#modalAlta">+ Agregar producto</button>
-                            <button type="button" class="btn btn-acero" data-bs-toggle="modal"
-                                data-bs-target="#modalMovimiento">Registrar movimiento</button>
                         </div>
                         <div class="table-responsive panel">
                             <table class="table table-hover align-middle mb-0">
@@ -289,33 +285,6 @@
             </div>
         </div>
     </div>
-    <div class="modal fade" id="modalMovimiento" tabindex="-1" aria-labelledby="modalMovimiento-titulo"
-        aria-hidden="true">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header barra">
-                    <h2 class="modal-title fs-5" id="modalMovimiento-titulo">Registrar movimiento</h2><button
-                        type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
-                        aria-label="Cerrar"></button>
-                </div>
-                <form id="formMovimiento">
-                    <div class="modal-body"><label class="form-label" for="mov-sku">SKU</label><input
-                            class="form-control mb-2" type="text" id="mov-sku" name="sku" required><label
-                            class="form-label" for="mov-tipo">Tipo</label><select class="form-select mb-2" id="mov-tipo"
-                            name="tipo_movimiento">
-                            <option>ENTRADA</option>
-                            <option>SALIDA</option>
-                        </select><label class="form-label" for="mov-cantidad">Cantidad</label><input
-                            class="form-control mb-2" type="number" id="mov-cantidad" name="cantidad" min="1"
-                            required><label class="form-label" for="mov-observaciones">Observaciones
-                            (opcional)</label><input class="form-control mb-2" type="text" id="mov-observaciones"
-                            name="observaciones" maxlength="255"></div>
-                    <div class="modal-footer"><button type="submit" class="btn btn-acento">Registrar movimiento</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <div class="toast-container position-fixed top-0 end-0 p-3">
         <div id="aviso" class="toast align-items-center border-0" role="alert" aria-live="assertive" aria-atomic="true">
@@ -325,7 +294,6 @@
             </div>
         </div>
     </div>
-    <script src="js/altas.js"></script>
     <script>cargarTabla();</script>
 </body>
 

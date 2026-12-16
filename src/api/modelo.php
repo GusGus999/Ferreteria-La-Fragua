@@ -1,138 +1,262 @@
 <?php
+header('Content-Type: application/json; charset=utf-8');
 
 if (isset($_POST['opcion'])) {
 	switch ($_POST['opcion']) {
 		case 'productos':
 			switch ($_POST['accion']) {
 				case 'cargar':
+
+				    $con = new mysqli('db', 'root', 'root_fragua', 'la_fragua_db', 3306);
+
+				    if ($con->connect_errno) {
+				        http_response_code(500);
+
+				        echo json_encode([
+				            "status" => "error",
+				            "message" => "Error de conexión a la base de datos."
+				        ]);
+
+				        exit;
+				    }
+
+				    $con->set_charset('utf8mb4');
+
+				    $sql = "SELECT
+				                p.id,
+				                p.sku,
+				                p.nombre,
+				                c.nombre AS categoria_nombre,
+				                p.precio_unitario,
+				                p.stock_actual,
+				                p.stock_minimo
+				            FROM productos p
+				            INNER JOIN categorias c ON p.categoria_id = c.id
+				            ORDER BY p.id ASC";
+
+				    $consulta = $con->query($sql);
+
+				    if (!$consulta) {
+				        http_response_code(500);
+
+				        echo json_encode([
+				            "status" => "error",
+				            "message" => "Error al consultar los productos."
+				        ]);
+
+				        $con->close();
+				        exit;
+				    }
+
+				    $productos = [];
+
+				    while ($renglon = $consulta->fetch_assoc()) {
+
+				        $productos[] = [
+				            "id" => (int)$renglon['id'],
+				            "sku" => $renglon['sku'],
+				            "nombre" => $renglon['nombre'],
+				            "categoria_nombre" => $renglon['categoria_nombre'],
+				            "precio_unitario" => (float)$renglon['precio_unitario'],
+				            "stock_actual" => (int)$renglon['stock_actual'],
+				            "stock_minimo" => (int)$renglon['stock_minimo']
+				        ];
+				    }
+
+				    $consulta->free();
+				    $con->close();
+
+				    echo json_encode([
+				        "status" => "success",
+				        "data" => $productos
+				    ]);
+
+				    break;
+				
 				case 'buscar':
-					header('Content-Type: application/json; charset=utf-8');
-
-					$q = trim($_POST['q'] ?? '');
-					$like = "%{$q}%";
-
 					$con = new mysqli('db', 'root', 'root_fragua', 'la_fragua_db', 3306);
+					$tabla = "";
+
 					if ($con->connect_errno) {
-						http_response_code(500);
-						exit(json_encode(['status' => 'error', 'message' => 'Error de conexión a la base de datos.'], JSON_UNESCAPED_UNICODE));
+					    http_response_code(500);
+					    echo json_encode([
+					        "status" => "error",
+					        "message" => "Error de conexión a la base de datos."
+					    ]);
+
+					    exit;
 					}
+
 					$con->set_charset('utf8mb4');
+					$termino = isset($_POST['q']) ? $con->real_escape_string(trim($_POST['q'])) : '';
 
-					try {
-						$st = $con->prepare("SELECT p.id, p.sku, p.nombre, c.nombre AS categoria, p.precio_unitario, p.stock_actual, p.stock_minimo FROM productos p INNER JOIN categorias c ON p.categoria_id = c.id WHERE p.sku LIKE ? OR p.nombre LIKE ? ORDER BY p.id ASC");
-						$st->bind_param('ss', $like, $like);
-						$st->execute();
-						$datos = $st->get_result()->fetch_all(MYSQLI_ASSOC);
-						echo json_encode(['status' => 'success', 'data' => $datos], JSON_UNESCAPED_UNICODE);
-					} catch (mysqli_sql_exception $e) {
-						http_response_code(500);
-						echo json_encode(['status' => 'error', 'message' => 'Error al consultar los productos.'], JSON_UNESCAPED_UNICODE);
+					$sql = "SELECT p.id, p.sku, p.nombre, c.nombre AS categoria_nombre, p.precio_unitario, p.stock_actual, p.stock_minimo FROM productos p INNER JOIN categorias c ON p.categoria_id = c.id";
+
+					if ($termino !== '') {
+						$sql .= " WHERE p.sku LIKE '%{$termino}%' OR p.nombre LIKE '%{$termino}%'";
 					}
+
+					$sql .= " ORDER BY p.id ASC";
+					$consulta = $con->query($sql);
+
+					if (!$consulta) {
+					    http_response_code(500);
+					    $con->close();
+
+					    echo json_encode([
+					        "status" => "error",
+					        "message" => "Error al consultar los productos."
+					    ]);
+
+					    exit;
+					}
+
+					while ($renglon = $consulta->fetch_array(MYSQLI_ASSOC)) {
+						$id = (int)$renglon['id'];
+						$sku = (string)$renglon['sku'];
+						$nombre = (string)$renglon['nombre'];
+						$categoriaNombre = (string)$renglon['categoria_nombre'];
+						$precioUnitario = (string)$renglon['precio_unitario'];
+						$stockActual = (int)$renglon['stock_actual'];
+						$stockMinimo = (int)$renglon['stock_minimo'];
+						$estadoStock = ($stockActual > $stockMinimo) ? 'Optimo' : 'Critico';
+
+						$tabla .= "
+							<tr>
+								<td>{$sku}</td>
+								<td>{$nombre}</td>
+								<td>{$categoriaNombre}</td>
+								<td>{$precioUnitario}</td>
+								<td>{$stockActual}</td>
+								<td>{$estadoStock}</td>
+								<td><input type='button' value='Agregar' onclick='agregar({$id})'></td>
+							</tr>
+						";
+					}
+
+					if ($tabla === "") {
+						$tabla = "<tr><td colspan='7'>No se encontraron productos.</td></tr>";
+					}
+
+					$consulta->free();
 					$con->close();
+
+					echo json_encode([
+					    "status" => "success",
+					    "data" => $tabla
+					]);
 					break;
-
-				case 'guardar':
-					header('Content-Type: application/json; charset=utf-8');
-
-					$sku = trim($_POST['sku'] ?? '');
-					$nombre = trim($_POST['nombre'] ?? '');
-					$cat = filter_var($_POST['categoria_id'] ?? '', FILTER_VALIDATE_INT);
-					$precio = filter_var($_POST['precio_unitario'] ?? '', FILTER_VALIDATE_FLOAT);
-					$stock = filter_var($_POST['stock_actual'] ?? '', FILTER_VALIDATE_INT);
-					$minimo = filter_var($_POST['stock_minimo'] ?? '', FILTER_VALIDATE_INT);
-
-					if ($sku === '' || $nombre === '' || $cat === false || $precio === false || $stock === false || $minimo === false || $precio < 0 || $stock < 0 || $minimo < 0) {
-						http_response_code(400);
-						exit(json_encode(['status' => 'error', 'message' => 'Datos incompletos o inválidos.'], JSON_UNESCAPED_UNICODE));
-					}
-
-					$con = new mysqli('db', 'root', 'root_fragua', 'la_fragua_db', 3306);
-					if ($con->connect_errno) {
-						http_response_code(500);
-						exit(json_encode(['status' => 'error', 'message' => 'Error de conexión a la base de datos.'], JSON_UNESCAPED_UNICODE));
-					}
-					$con->set_charset('utf8mb4');
-
-					try {
-						$st = $con->prepare("INSERT INTO productos (sku, nombre, categoria_id, precio_unitario, stock_actual, stock_minimo) VALUES (?, ?, ?, ?, ?, ?)");
-						$st->bind_param('ssidii', $sku, $nombre, $cat, $precio, $stock, $minimo);
-						$st->execute();
-						echo json_encode(['status' => 'success', 'message' => "Producto {$sku} agregado correctamente."], JSON_UNESCAPED_UNICODE);
-					} catch (mysqli_sql_exception $e) {
-						http_response_code($e->getCode() === 1062 ? 409 : 500);
-						$msg = ($e->getCode() === 1062) ? "El SKU {$sku} ya existe." : 'No se pudo guardar el producto.';
-						echo json_encode(['status' => 'error', 'message' => $msg], JSON_UNESCAPED_UNICODE);
-					}
-					$con->close();
-					break;
-			}
+				}
 			break;
 		
 		case 'categorias':
 			
 			break;
 		case 'movimientos':
-			switch ($_POST['accion']) {
-				case 'registrar':
-					header('Content-Type: application/json; charset=utf-8');
+			$accion = $_POST['accion'] ?? '';
+			if ($accion !== 'confirmar') {
+				http_response_code(400);
+				echo json_encode([
+					"status" => "error",
+					"message" => "Acción de movimiento no válida."
+				]);
+				break;
+			}
 
-					$sku = trim($_POST['sku'] ?? '');
-					$tipo = $_POST['tipo_movimiento'] ?? '';
-					$cant = filter_var($_POST['cantidad'] ?? '', FILTER_VALIDATE_INT);
-					$obs = trim($_POST['observaciones'] ?? '');
+			$observaciones = isset($_POST['observaciones']) ? trim($_POST['observaciones']) : '';
+			$observacionesParam = ($observaciones !== '') ? $observaciones : null;
 
-					if ($sku === '' || !in_array($tipo, ['ENTRADA', 'SALIDA'], true) || $cant === false || $cant < 1) {
-						http_response_code(400);
-						exit(json_encode(['status' => 'error', 'message' => 'Datos incompletos o inválidos.'], JSON_UNESCAPED_UNICODE));
+			$itemsRaw = $_POST['items'] ?? '[]';
+			$items = json_decode($itemsRaw, true);
+
+			if (!is_array($items) || count($items) === 0) {
+				http_response_code(400);
+				echo json_encode([
+					"status" => "error",
+					"message" => "No hay productos en el carrito para confirmar."
+				]);
+				break;
+			}
+
+			$con = new mysqli('db', 'root', 'root_fragua', 'la_fragua_db', 3306);
+			if ($con->connect_errno) {
+				http_response_code(500);
+				echo json_encode([
+					"status" => "error",
+					"message" => "Error de conexión a la base de datos."
+				]);
+				break;
+			}
+
+			$con->set_charset('utf8mb4');
+			$con->begin_transaction();
+
+			try {
+				$stmtStock = $con->prepare(
+					"UPDATE productos
+					 SET stock_actual = stock_actual - ?
+					 WHERE id = ? AND stock_actual >= ?"
+				);
+
+				$stmtMov = $con->prepare(
+					"INSERT INTO movimientos_stock (producto_id, tipo_movimiento, cantidad, observaciones)
+					 VALUES (?, 'SALIDA', ?, ?)"
+				);
+
+				if (!$stmtStock || !$stmtMov) {
+					throw new Exception("Error al preparar las consultas de movimiento.");
+				}
+
+				$tipoSalida = 'SALIDA';
+				$totalMovimientos = 0;
+
+				foreach ($items as $item) {
+					$productoId = isset($item['id']) ? (int)$item['id'] : 0;
+					$cantidad = isset($item['cantidad']) ? (int)$item['cantidad'] : 0;
+
+					if ($productoId <= 0 || $cantidad <= 0) {
+						throw new Exception("Producto o cantidad inválida en el carrito.");
 					}
 
-					$con = new mysqli('db', 'root', 'root_fragua', 'la_fragua_db', 3306);
-					if ($con->connect_errno) {
-						http_response_code(500);
-						exit(json_encode(['status' => 'error', 'message' => 'Error de conexión a la base de datos.'], JSON_UNESCAPED_UNICODE));
+					// Descontar stock solo si hay existencia suficiente
+					$stmtStock->bind_param("iii", $cantidad, $productoId, $cantidad);
+					if (!$stmtStock->execute()) {
+						throw new Exception("Error al actualizar el stock del producto ID {$productoId}.");
 					}
-					$con->set_charset('utf8mb4');
 
-					try {
-						$con->begin_transaction();
-
-						$st = $con->prepare("SELECT id, stock_actual FROM productos WHERE sku = ? FOR UPDATE");
-						$st->bind_param('s', $sku);
-						$st->execute();
-						$p = $st->get_result()->fetch_assoc();
-
-						if (!$p) {
-							$con->rollback();
-							http_response_code(404);
-							exit(json_encode(['status' => 'error', 'message' => "No existe ningún producto con el SKU {$sku}."], JSON_UNESCAPED_UNICODE));
-						}
-
-						if ($tipo === 'SALIDA' && $cant > (int)$p['stock_actual']) {
-							$con->rollback();
-							http_response_code(400);
-							exit(json_encode(['status' => 'error', 'message' => "Stock insuficiente: hay {$p['stock_actual']} pieza(s) de {$sku} y se piden {$cant}."], JSON_UNESCAPED_UNICODE));
-						}
-
-						$nuevo = ($tipo === 'ENTRADA') ? (int)$p['stock_actual'] + $cant : (int)$p['stock_actual'] - $cant;
-						$obsDb = ($obs !== '') ? $obs : null;
-
-						$ins = $con->prepare("INSERT INTO movimientos_stock (producto_id, tipo_movimiento, cantidad, observaciones) VALUES (?, ?, ?, ?)");
-						$ins->bind_param('isis', $p['id'], $tipo, $cant, $obsDb);
-						$ins->execute();
-
-						$upd = $con->prepare("UPDATE productos SET stock_actual = ? WHERE id = ?");
-						$upd->bind_param('ii', $nuevo, $p['id']);
-						$upd->execute();
-
-						$con->commit();
-						echo json_encode(['status' => 'success', 'message' => "Movimiento registrado. Stock actual de {$sku}: {$nuevo}."], JSON_UNESCAPED_UNICODE);
-					} catch (Throwable $e) {
-						$con->rollback();
-						http_response_code(500);
-						echo json_encode(['status' => 'error', 'message' => 'No se pudo registrar el movimiento.'], JSON_UNESCAPED_UNICODE);
+					if ($stmtStock->affected_rows === 0) {
+						throw new Exception("Stock insuficiente para el producto ID {$productoId}.");
 					}
-					$con->close();
-					break;
+
+					// Crear un movimiento de stock por cada producto
+					$stmtMov->bind_param("iis", $productoId, $cantidad, $observacionesParam);
+					if (!$stmtMov->execute()) {
+						throw new Exception("Error al registrar el movimiento del producto ID {$productoId}.");
+					}
+
+					$totalMovimientos++;
+				}
+
+				$con->commit();
+				$stmtStock->close();
+				$stmtMov->close();
+				$con->close();
+
+				echo json_encode([
+					"status" => "success",
+					"message" => "Se registraron {$totalMovimientos} movimiento(s) de salida correctamente."
+				]);
+			} catch (Throwable $ex) {
+				$con->rollback();
+				if (isset($stmtStock) && $stmtStock) { $stmtStock->close(); }
+				if (isset($stmtMov) && $stmtMov) { $stmtMov->close(); }
+				$con->close();
+
+				http_response_code(400);
+				echo json_encode([
+					"status" => "error",
+					"message" => $ex->getMessage()
+				]);
 			}
 			break;
 	}
