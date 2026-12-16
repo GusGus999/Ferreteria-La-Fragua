@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS productos (
   precio_unitario DECIMAL(10,2) NOT NULL DEFAULT 0.00,
   stock_actual INT NOT NULL DEFAULT 0,
   stock_minimo INT NOT NULL DEFAULT 0,
+  activo TINYINT(1) NOT NULL DEFAULT 1,
   CONSTRAINT fk_productos_categoria
     FOREIGN KEY (categoria_id) REFERENCES categorias(id)
     ON UPDATE CASCADE

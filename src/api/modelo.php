@@ -9,7 +9,11 @@ if (isset($_POST['opcion'])) {
 				case 'cargar':
 					$con = conectarBD();
 
-					$sql = "SELECT p.id, p.sku, p.nombre, c.nombre AS categoria_nombre, p.precio_unitario, p.stock_actual, p.stock_minimo FROM productos p INNER JOIN categorias c ON p.categoria_id = c.id ORDER BY p.id ASC";
+					$sql = "SELECT p.id, p.sku, p.nombre, c.nombre AS categoria_nombre, p.precio_unitario, p.stock_actual, p.stock_minimo
+					        FROM productos p
+					        INNER JOIN categorias c ON p.categoria_id = c.id
+					        WHERE p.activo = 1
+					        ORDER BY p.id ASC";
 
 					$consulta = $con->query($sql);
 
@@ -63,12 +67,12 @@ if (isset($_POST['opcion'])) {
 
 					$sql = "SELECT p.id, p.sku, p.nombre, c.nombre AS categoria_nombre, p.precio_unitario, p.stock_actual, p.stock_minimo
 					        FROM productos p
-					        INNER JOIN categorias c ON p.categoria_id = c.id";
+					        INNER JOIN categorias c ON p.categoria_id = c.id
+					        WHERE p.activo = 1";
 
 					if ($termino !== '') {
-						$sql .= " WHERE p.sku LIKE '%{$termino}%' OR p.nombre LIKE '%{$termino}%'";
+						$sql .= " AND (p.sku LIKE '%{$termino}%' OR p.nombre LIKE '%{$termino}%')";
 					}
-
 					$sql .= " ORDER BY p.id ASC";
 					$consulta = $con->query($sql);
 
@@ -306,77 +310,36 @@ if (isset($_POST['opcion'])) {
 
 					if ($id <= 0) {
 						http_response_code(400);
-						echo json_encode([
-							"status" => "error",
-							"message" => "ID de producto no válido."
-						]);
+						echo json_encode(["status" => "error", "message" => "ID de producto no válido."]);
 						break;
 					}
 
 					$con = conectarBD();
 
-					$stmtDelete = $con->prepare("DELETE FROM productos WHERE id = ?");
-					if (!$stmtDelete) {
-						http_response_code(500);
-						$con->close();
-						echo json_encode([
-							"status" => "error",
-							"message" => "Error al preparar la eliminación del producto."
-						]);
-						break;
-					}
-
-					$stmtDelete->bind_param("i", $id);
-
-					if (!$stmtDelete->execute()) {
-						$errno = $con->errno;
-						$stmtDelete->close();
+					try {
+						$stmt = $con->prepare("UPDATE productos SET activo = 0 WHERE id = ? AND activo = 1");
+						$stmt->bind_param("i", $id);
+						$stmt->execute();
+						$afectadas = $stmt->affected_rows;
+						$stmt->close();
 						$con->close();
 
-						if ($errno === 1451) {
-							http_response_code(409);
-							echo json_encode([
-								"status" => "error",
-								"message" => "No se puede eliminar el producto porque tiene movimientos de stock registrados."
-							]);
-						} else {
-							http_response_code(500);
-							echo json_encode([
-								"status" => "error",
-								"message" => "Error al eliminar el producto."
-							]);
+						if ($afectadas === 0) {
+							http_response_code(404);
+							echo json_encode(["status" => "error", "message" => "No se encontró el producto con ID {$id}."]);
+							break;
 						}
-						break;
-					}
 
-					$afectadas = $stmtDelete->affected_rows;
-					$stmtDelete->close();
-					$con->close();
-
-					if ($afectadas === 0) {
-						http_response_code(404);
 						echo json_encode([
-							"status" => "error",
-							"message" => "No se encontró el producto con ID {$id}."
+							"status" => "success",
+							"message" => "Producto eliminado correctamente.",
+							"data" => ["id" => $id]
 						]);
-						break;
+					} catch (mysqli_sql_exception $ex) {
+						$con->close();
+						http_response_code(500);
+						echo json_encode(["status" => "error", "message" => "Error al eliminar el producto."]);
 					}
-
-					echo json_encode([
-						"status" => "success",
-						"message" => "Producto eliminado correctamente.",
-						"data" => [
-							"id" => $id
-						]
-					]);
-					break;
-
-				default:
-					http_response_code(400);
-					echo json_encode([
-						"status" => "error",
-						"message" => "Acción de producto no válida."
-					]);
 					break;
 			}
 			break;
