@@ -15,7 +15,7 @@ function enviar(url, datos, alTerminar) {
 		if (sol.readyState !== 4) { return; }
 
 		var resp = null;
-		try { resp = JSON.parse(sol.responseText); } catch (e) {}
+		try { resp = JSON.parse(sol.responseText); } catch (e) { }
 
 		if (sol.status === 200 && resp && resp.status === "success") {
 			alTerminar(resp);

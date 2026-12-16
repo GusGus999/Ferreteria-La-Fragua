@@ -8,7 +8,6 @@ if (isset($_POST['opcion'])) {
 				case 'buscar':
 					header('Content-Type: application/json; charset=utf-8');
 
-					// 'cargar' no manda texto: el LIKE '%%' trae todos los productos
 					$q = trim($_POST['q'] ?? '');
 					$like = "%{$q}%";
 
@@ -70,7 +69,7 @@ if (isset($_POST['opcion'])) {
 			break;
 		
 		case 'categorias':
-			// code...
+			
 			break;
 		case 'movimientos':
 			switch ($_POST['accion']) {
@@ -108,7 +107,6 @@ if (isset($_POST['opcion'])) {
 							exit(json_encode(['status' => 'error', 'message' => "No existe ningún producto con el SKU {$sku}."], JSON_UNESCAPED_UNICODE));
 						}
 
-						// Regla de negocio: no se puede despachar más de lo que hay
 						if ($tipo === 'SALIDA' && $cant > (int)$p['stock_actual']) {
 							$con->rollback();
 							http_response_code(400);
