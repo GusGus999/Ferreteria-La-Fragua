@@ -203,13 +203,15 @@ function renderizarCarrito() {
 
 		return (
 			"<tr>" +
-				"<td>" + escaparHtml(item.nombre) + "</td>" +
-				"<td>" +
-					"<button type='button' class='btn btn-sm btn-outline-secondary me-1' onclick='cambiarCantidadCarrito(" + item.id + ", -1)'>-</button>" +
-					"<span>" + item.cantidad + "</span>" +
-					"<button type='button' class='btn btn-sm btn-outline-secondary ms-1' onclick='cambiarCantidadCarrito(" + item.id + ", 1)'>+</button>" +
+				"<td class='carrito-nombre'>" + escaparHtml(item.nombre) + "</td>" +
+				"<td class='carrito-cant'>" +
+					"<div class='d-inline-flex align-items-center gap-1 flex-nowrap'>" +
+						"<button type='button' class='btn btn-sm btn-outline-secondary px-2 py-0 flex-shrink-0' onclick='cambiarCantidadCarrito(" + item.id + ", -1)' aria-label='Restar'>-</button>" +
+						"<span class='px-1 fw-semibold flex-shrink-0'>" + item.cantidad + "</span>" +
+						"<button type='button' class='btn btn-sm btn-outline-secondary px-2 py-0 flex-shrink-0' onclick='cambiarCantidadCarrito(" + item.id + ", 1)' aria-label='Sumar'>+</button>" +
+					"</div>" +
 				"</td>" +
-				"<td>" + "$" + subtotal.toFixed(2) + "</td>" +
+				"<td class='carrito-subtotal text-end'>$" + subtotal.toFixed(2) + "</td>" +
 			"</tr>"
 		);
 	});

@@ -32,7 +32,6 @@ h1, h2, h3, .h5, .h6, .modal-title, th, .marca {
   color: #fff;
 }
 
-/* ---- Barra superior más ancha, logo y texto más grandes ---- */
 .navbar.barra {
   border-bottom: 0;
   position: relative;
@@ -170,6 +169,32 @@ footer.barra {
 td:first-child {
   white-space: nowrap;
 }
+/* Evita que nombres largos aplasten o encimen los botones - y + del carrito */
+.panel #carrito {
+  table-layout: fixed;
+  width: 100%;
+}
+
+#carrito td {
+  vertical-align: middle;
+}
+
+#carrito td.carrito-nombre {
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+
+#carrito td.carrito-cant {
+  width: 92px;
+  white-space: nowrap;
+}
+
+#carrito td.carrito-subtotal {
+  width: 88px;
+  white-space: nowrap;
+}
 
 /* ---- Tablet ---- */
 @media (max-width: 991.98px) {
@@ -196,3 +221,11 @@ td:first-child {
         font-size: .85rem;
     }
 }
+
+@media (min-width: 992px) {
+  main.container-custom,
+  .navbar .container-custom {
+    max-width: 95%;
+  }
+}
+
